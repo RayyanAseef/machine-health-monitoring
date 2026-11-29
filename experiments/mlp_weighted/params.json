@@ -1,0 +1,22 @@
+{
+    "model": "MachineFailureMLP",
+    "architecture": [
+        8,
+        64,
+        32,
+        1
+    ],
+    "weighted": true,
+    "positive_weight": 28.535865783691406,
+    "epochs_max": 100,
+    "epochs_completed": 62,
+    "best_epoch": 47,
+    "learning_rate": 0.001,
+    "batch_size": 64,
+    "patience": 15,
+    "seed": 42,
+    "optimizer": "Adam",
+    "loss": "BCEWithLogitsLoss",
+    "selection_metric": "validation_average_precision",
+    "classification_threshold": 0.5
+}
