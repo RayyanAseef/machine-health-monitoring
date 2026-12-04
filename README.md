@@ -350,6 +350,18 @@ The testing dataset is reserved for the final model evaluation.
 
 Detailed contributions are documented in `CONTRIBUTIONS.md`.
 
+
+## Interactive web demonstration
+
+The Flask demo compares the saved logistic-regression baseline with both MLP variants, using identical sensor inputs, the saved training-fitted preprocessor and the fixed 0.50 decision threshold. The existing `src/evaluate.py` command-line evaluation remains unchanged.
+
+1. Install dependencies using `python3 -m pip install -r requirements.txt`.
+2. Obtain `data/raw/ai4i2020.csv` as described above and train the baseline and both MLP variants if you have not already done so (the resulting local `checkpoints/` files are Git-ignored).
+3. From the repository root, run `python3 src/visual_demo.py`.
+4. Open `http://127.0.0.1:5000` in your browser. Enter machine type, air/process temperature, rotational speed, torque and tool wear, then submit to compare all three classifications and failure scores.
+
+Required checkpoints: `checkpoints/logistic_regression.joblib`, `checkpoints/preprocessor.joblib`, `checkpoints/mlp_unweighted.pt`, and `checkpoints/mlp_weighted.pt`. Run baseline training with `python3 src/train_baseline.py` and MLP training with `python3 src/train_mlp.py` to regenerate them. No model retraining occurs during demo inference. The web server listens only on localhost and is not intended for production deployment. Outputs are not calibrated failure risks; manual sensor inputs have no known true label.
+
 ## References
 
 [1] UCI Machine Learning Repository, "AI4I 2020 Predictive Maintenance Dataset," 2020.  
