@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Machine Health Monitoring | Live Demo</title>
+  <style>
+    :root { font-family: Arial, Helvetica, sans-serif; color: #18253d; background: #f3f6fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 38px 18px; }
+    main { max-width: 1080px; margin: auto; }
+    .eyebrow { color: #285cba; font-size: 12px; letter-spacing: 2px; font-weight: bold; }
+    h1 { font-size: 32px; margin: 9px 0; }
+    .subtitle { margin: 0 0 25px; color: #64748b; }
+    .panel, .result { background: white; border: 1px solid #dbe3ef; border-radius: 14px; padding: 25px; box-shadow: 0 2px 10px #20345508; }
+    h2 { font-size: 19px; margin: 0 0 20px; }
+    .fields, .results { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+    label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 8px; }
+    input, select { width: 100%; padding: 12px 13px; font: inherit; border: 1px solid #bac8dc; border-radius: 8px; background: white; }
+    input:focus, select:focus { outline: 2px solid #80a8ed; }
+    button { display: block; width: 100%; margin-top: 21px; padding: 15px; border: 0; border-radius: 9px; background: #1c59b5; color: white; font: inherit; font-weight: bold; cursor: pointer; }
+    button:hover { background: #16458f; }
+    .results-title { margin: 29px 0 15px; }
+    .result h3 { margin: 0 0 15px; font-size: 17px; }
+    .score { font-size: 36px; font-weight: bold; }
+    .caption { color: #64748b; font-size: 13px; margin-top: 5px; }
+    .meter { height: 9px; background: #e6eaf2; border-radius: 8px; overflow: hidden; margin: 17px 0; }
+    .meter > div { height: 100%; background: #326ac1; }
+    .status { display: inline-block; border-radius: 20px; padding: 7px 13px; font-size: 13px; font-weight: bold; }
+    .normal { color: #166534; background: #dcfce7; }
+    .failure { color: #991b1b; background: #fee2e2; }
+    .error { color: #991b1b; margin-top: 15px; }
+    .note { color: #64748b; font-size: 13px; line-height: 1.6; margin-top: 19px; }
+    @media (max-width: 760px) { .fields,.results { grid-template-columns: 1fr; } h1 { font-size: 26px; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">ARTE 4110U · LIVE INFERENCE</div>
+  <h1>Machine Health Monitoring</h1>
+  <p class="subtitle">Enter machine sensor measurements to compare three trained classifiers.</p>
+  <section class="panel">
+    <h2>Machine sensor inputs</h2>
+    <form method="post">
+      <div class="fields">
+        <div>
+          <label for="type">Machine type</label>
+          <select id="type" name="type" required>
+            {% for option in ["L", "M", "H"] %}
+              <option value="{{ option }}" {% if values.type == option %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% for key, label in fields.items() %}
+          <div>
+            <label for="{{ key }}">{{ label }}</label>
+            <input id="{{ key }}" name="{{ key }}" type="number" step="any" required value="{{ values[key] }}">
+          </div>
+        {% endfor %}
+      </div>
+      <button type="submit">Run prediction across all three models</button>
+    </form>
+    {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+  </section>
+  {% if results %}
+    <h2 class="results-title">Model predictions</h2>
+    <section class="results" aria-label="Prediction comparison">
+      {% for result in results %}
+        <article class="result">
+          <h3>{{ result.name }}</h3>
+          <div class="score">{{ "%.2f"|format(result.score * 100) }}%</div>
+          <div class="caption">Failure score</div>
+          <div class="meter"><div style="width: {{ result.score * 100 }}%"></div></div>
+          <span class="status {{ 'failure' if result.failure else 'normal' }}">{{ result.label }}</span>
+        </article>
+      {% endfor %}
+    </section>
+    <p class="note">Classification threshold: 0.50 for all models. These scores are not calibrated failure probabilities. This is a classroom demonstration using locally loaded saved models, not an equipment safety system. Manually entered inputs have no known ground-truth labels.</p>
+  {% endif %}
+</main>
+</body>
+</html>
