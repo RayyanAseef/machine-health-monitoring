@@ -1,368 +1,206 @@
-# Machine Health Monitoring AI
+# Machine Health Monitoring and Fault Detection Using Deep Learning
 
-**Course:** ARTE 4110U - Deep Learning Architecture and Algorithms  
+**Course:** ARTE 4110U — Deep Learning Architecture and Algorithms  
 **University:** Ontario Tech University  
-**Team Members:** Rayyan Aseef, Aditya Ravi, Shayaan Kashif  
+**Team:** Rayyan Aseef, Aditya Ravi, Shayaan Kashif
 
 ## Project Overview
 
-This project aims to predict machine failures using operating sensor measurements. Unexpected machine failures can lead to production downtime, equipment damage, and increased maintenance costs.
+This project classifies machine operating measurements as **normal (0)** or **failure (1)** using the synthetic [AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset). We compare a logistic-regression baseline with two PyTorch multilayer perceptrons (MLPs): one trained with ordinary binary cross-entropy and one with positive-class weighting. The controlled experiment examines the trade-off between identifying failures and triggering false alarms.
 
-We use the AI4I 2020 Predictive Maintenance Dataset to classify machine conditions as either normal operation (0) or machine failure (1).
+**Final selected model:** Unweighted MLP, chosen using validation F1-score and average precision. A separate, one-time evaluation was then performed on the held-out test split. These models classify failure status from measurements; they have **not** been validated to predict a failure a specified time in advance.
 
-Our baseline model uses logistic regression, which will be compared against a PyTorch multilayer perceptron (MLP).
+## Dataset and Preprocessing
 
-## Dataset
+- **Source:** AI4I 2020, UCI Machine Learning Repository; **license:** CC BY 4.0.
+- **Observations:** 10,000; **normal:** 9,661 (96.61%); **failure:** 339 (3.39%).
+- **Features:** Type (L/M/H), air temperature (K), process temperature (K), rotational speed (rpm), torque (Nm), tool wear (min).
+- **Excluded:** UDI and Product ID (identifiers); TWF, HDF, PWF, OSF and RNF (failure-type indicators that would leak the target).
+- **Exploration:** No missing values or duplicate rows. No augmentation.
+- **Preprocessing:** StandardScaler for the five numeric features and OneHotEncoder for Type, resulting in eight model inputs. The preprocessor is fitted on training data only.
 
-**Dataset:** AI4I 2020 Predictive Maintenance Dataset  
-**Source:** https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset  
-**License:** CC BY 4.0  
-
-The dataset contains 10,000 observations:
-
-- 9,661 normal observations (96.61%)
-- 339 failure observations (3.39%)
-- No missing values
-- No duplicate rows
-
-### Input Features
-
-The model uses the following features:
-
-1. Machine type
-2. Air temperature (K)
-3. Process temperature (K)
-4. Rotational speed (rpm)
-5. Torque (Nm)
-6. Tool wear (min)
-
-### Removed Features
-
-The following columns are removed:
-
-- `UDI` and `Product ID`: Identifiers
-- `TWF`, `HDF`, `PWF`, `OSF`, `RNF`: Failure-type labels that could cause data leakage
-
-### Dataset Splitting
-
-We use stratified sampling with `random_state=42` to maintain the class distribution across the datasets.
+Stratified splits use `random_state=42`:
 
 | Split | Samples | Normal | Failure |
 |---|---:|---:|---:|
 | Training | 7,000 | 6,763 | 237 |
 | Validation | 1,500 | 1,449 | 51 |
-| Testing | 1,500 | 1,449 | 51 |
+| Test | 1,500 | 1,449 | 51 |
 
-### Preprocessing
+The test split was reserved for final evaluation of the validation-selected unweighted MLP.
 
-- StandardScaler standardizes the five numerical features.
-- OneHotEncoder converts the categorical machine type into numerical features.
-- All preprocessing transformations are fitted only on the training dataset.
-- The same transformations are applied to validation and testing datasets.
-
-After preprocessing, each observation contains eight numerical input features.
-
-## Project Structure
+## Repository Layout
 
 ```text
 machine-health-monitoring/
-├── data/
-│   └── raw/
-│       └── ai4i2020.csv
 ├── src/
-│   ├── data.py
-│   ├── models.py
-│   ├── train.py
-│   └── evaluate.py
+│   ├── data.py                     # Data exploration, splitting, preprocessing
+│   ├── models.py                   # MLP architecture
+│   ├── train_baseline.py           # Logistic regression training
+│   ├── train_mlp.py                # Weighted and unweighted MLP training
+│   ├── evaluate.py                 # Validation/test evaluation CLI
+│   ├── predict.py                  # Reserved; currently empty
+│   ├── visual_demo.py              # Local Flask inference demo
+│   └── templates/visual_demo.html
 ├── experiments/
-│   └── logistic_regression/
-│       ├── params.json
-│       ├── metrics.json
-│       ├── learning_curve.json
-│       ├── learning_curve.png
-│       ├── train.log
-│       ├── evaluation.json
-│       └── confusion_matrix.png
-├── checkpoints/
-│   ├── logistic_regression.joblib
-│   └── preprocessor.joblib
+│   ├── logistic_regression/        # Baseline parameters, logs and results
+│   ├── mlp_unweighted/             # MLP parameters, history, plots and results
+│   └── mlp_weighted/               # Weighted MLP parameters and results
+├── data/raw/ai4i2020.csv           # Download locally; not committed
+├── checkpoints/                    # Generated weights; not committed
 ├── requirements.txt
-├── README.md
 ├── CONTRIBUTIONS.md
-└── .gitignore
+└── README.md
 ```
-
-The raw dataset and saved model files are excluded from Git and can be obtained or regenerated using the instructions below.
 
 ## Installation
 
-### 1. Clone the Repository
+Run the commands from the project root on a Python environment with compatible package versions.
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/RayyanAseef/machine-health-monitoring.git
 cd machine-health-monitoring
-```
-
-### 2. Create a Virtual Environment
-
-```bash
 python3 -m venv .venv
 source .venv/bin/activate
+python3 -m pip install -r requirements.txt
 ```
 
-### 3. Install Dependencies
+On Windows, activate with `.venv\Scripts\activate` instead.
+
+Download the AI4I 2020 dataset from the UCI link above and save its CSV as **`data/raw/ai4i2020.csv`**. Create `data/raw/` first if necessary. The dataset is not stored in Git.
+
+## Reproduce Training and Evaluation
+
+Run these commands in order from the project root:
 
 ```bash
-python -m pip install -r requirements.txt
-```
-
-The project uses:
-
-- Python
-- pandas
-- NumPy
-- scikit-learn
-- PyTorch
-- Matplotlib
-- joblib
-
-### 4. Download the Dataset
-
-Download the AI4I 2020 Predictive Maintenance Dataset from:
-
-https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset
-
-Place the CSV file in:
-
-```text
-data/raw/ai4i2020.csv
-```
-
-Ensure the filename is exactly `ai4i2020.csv`.
-
-## Running the Project
-
-Run all commands from the project root directory.
-
-### 1. Dataset Preparation
-
-```bash
+# Explore and preprocess the data (prints dataset information and split statistics)
 python3 src/data.py
+
+# Train baseline; saves logistic-regression and preprocessing checkpoints
+python3 src/train_baseline.py
+
+# Train both MLP variants; saves model weights, parameters, curves and logs
+python3 src/train_mlp.py
+
+# Reproduce validation evaluations
+python3 src/evaluate.py --model logistic_regression --split validation
+python3 src/evaluate.py --model mlp_unweighted --split validation
+python3 src/evaluate.py --model mlp_weighted --split validation
 ```
 
-This script:
+The training scripts use a fixed random seed of **42**. Each experiment directory records parameters, performance metrics and a training log. The MLP training script selects the best checkpoint by **validation average precision** (patience 15; maximum 100 epochs), rather than using the final epoch.
 
-- Loads the dataset
-- Displays dataset information and statistics
-- Checks missing values and duplicates
-- Examines class distribution
-- Removes irrelevant and leakage columns
-- Creates reproducible training, validation and testing splits
-- Applies encoding and standardization
-
-### 2. Train Logistic Regression
+The final model was selected **before** test evaluation. Its recorded held-out test evaluation can be reproduced with:
 
 ```bash
-python3 src/train.py
+python3 src/evaluate.py --model mlp_unweighted --split test
 ```
 
-This script:
+This writes `experiments/mlp_unweighted/evaluation_test.json`, `classification_report_test.txt`, and `confusion_matrix_test.png`. Do not use the test set to tune or choose between models.
 
-- Loads and preprocesses the dataset
-- Trains the logistic regression baseline
-- Evaluates the model using validation data
-- Generates a learning curve
-- Saves the trained model and preprocessor
-- Records experiment settings, metrics and logs
+## Models and Training
 
-### 3. Evaluate the Saved Model
+| Configuration | Logistic regression | Unweighted MLP | Weighted MLP |
+|---|---|---|---|
+| Input features | 8 | 8 | 8 |
+| Architecture | Linear classifier | 8 → 64 → 32 → 1 | 8 → 64 → 32 → 1 |
+| Activations | Logistic | ReLU hidden layers | ReLU hidden layers |
+| Optimizer | scikit-learn solver | Adam, lr 0.001 | Adam, lr 0.001 |
+| Loss | Logistic classification loss | BCEWithLogitsLoss | BCEWithLogitsLoss |
+| Batch size | — | 64 | 64 |
+| Max epochs | max_iter=1000 | 100 | 100 |
+| Positive-class weight | None | 1 (unweighted) | 6,763 / 237 ≈ 28.54 |
+| Selection threshold | 0.5 | 0.5 | 0.5 |
 
-```bash
-python3 src/evaluate.py
-```
+Both MLPs have **2,689 trainable parameters**. The unweighted model ran 100 epochs (best checkpoint at epoch 89); the weighted model ran 62 epochs (best checkpoint at epoch 47). All other MLP training settings were held constant for the class-weighting comparison.
 
-This script:
+## Results
 
-- Loads the saved logistic regression model
-- Loads the saved preprocessing pipeline
-- Recreates the dataset splits
-- Evaluates the validation dataset
-- Generates a classification report
-- Saves a confusion matrix
-- Saves evaluation metrics
+### Validation performance
 
-The training script must be executed before evaluation to generate the saved model files.
+| Model | Precision | Recall | F1 | Average precision |
+|---|---:|---:|---:|---:|
+| Logistic regression | 0.636 | 0.137 | 0.226 | 0.384 |
+| Unweighted MLP | 0.633 | 0.745 | **0.685** | **0.757** |
+| Weighted MLP | 0.386 | **0.863** | 0.533 | 0.705 |
 
-## Logistic Regression Baseline
+The weighted MLP found six more validation failures than the unweighted MLP (44 vs. 38) but caused 48 additional false alarms (70 vs. 22). The unweighted model was selected for its higher validation F1 and average precision.
 
-We implemented logistic regression using scikit-learn.
+### Final held-out test evaluation — unweighted MLP only
 
-### Model Configuration
-
-| Parameter | Value |
-|---|---|
-| Model | Logistic Regression |
-| Maximum iterations | 1,000 |
-| Random seed | 42 |
-| Class weighting | None |
-| Classification threshold | 0.5 |
-| Input features | 8 |
-
-### Validation Results
-
-| Metric | Result |
+| Metric | Value |
 |---|---:|
-| Precision | 0.636364 |
-| Recall | 0.137255 |
-| F1 Score | 0.225806 |
-| Average Precision | 0.384380 |
+| Accuracy | 0.978 |
+| Precision | 0.655 |
+| Recall | 0.745 |
+| F1 | 0.697 |
+| Average precision | 0.767 |
 
-### Confusion Matrix
+Confusion matrix (actual rows; predicted columns):
 
 | Actual / Predicted | Normal | Failure |
 |---|---:|---:|
-| Normal | 1,445 | 4 |
-| Failure | 44 | 7 |
+| Normal | 1,429 | 20 |
+| Failure | 13 | 38 |
 
-The baseline correctly identified 7 of the 51 machine failures in the validation dataset.
+Source: [Recorded final test metrics](experiments/mlp_unweighted/evaluation_test.json).
 
-Although precision is relatively high, recall is low. This means that the model misses many actual machine failures.
+### Learning curves and confusion matrices
 
-### Learning Curve
+**Logistic regression** — training and validation F1 versus training-set size:
 
-We generated a learning curve using five different training set sizes:
+![Logistic-regression learning curve](experiments/logistic_regression/learning_curve.png)
 
-- 10%
-- 25%
-- 50%
-- 75%
-- 100%
+**Unweighted MLP** — training and validation loss by epoch:
 
-The curve compares training and validation F1 scores.
+![Unweighted MLP learning curve](experiments/mlp_unweighted/learning_curve.png)
 
-![Logistic Regression Learning Curve](experiments/logistic_regression/learning_curve.png)
+**Weighted MLP** — training and validation loss by epoch:
 
-### Confusion Matrix Visualization
+![Weighted MLP learning curve](experiments/mlp_weighted/learning_curve.png)
 
-![Validation Confusion Matrix](experiments/logistic_regression/confusion_matrix.png)
+**Selected model's test confusion matrix:**
 
-## Experiment Tracking
+![Unweighted MLP test confusion matrix](experiments/mlp_unweighted/confusion_matrix_test.png)
 
-All logistic regression experiment results are stored in:
+Note that the logistic-regression curve uses **training-set size** on the horizontal axis, while the MLP curves use **epochs**; their vertical axes also represent different quantities.
 
-```text
-experiments/logistic_regression/
-```
+## Interactive Flask Demo
 
-Files include:
+The local demo compares all three saved models on the same manually entered machine measurements. It loads the trained preprocessor and checkpoints and performs inference without retraining.
 
-| File | Description |
-|---|---|
-| `params.json` | Model configuration and random seed |
-| `metrics.json` | Validation metrics from training |
-| `learning_curve.json` | Learning curve values |
-| `learning_curve.png` | Training and validation F1 graph |
-| `train.log` | Training run summary |
-| `evaluation.json` | Independent validation results |
-| `confusion_matrix.png` | Validation confusion matrix |
-
-The trained model and preprocessor are saved in:
+First run the training commands above to create the four required local checkpoint files:
 
 ```text
-checkpoints/
+checkpoints/logistic_regression.joblib
+checkpoints/preprocessor.joblib
+checkpoints/mlp_unweighted.pt
+checkpoints/mlp_weighted.pt
 ```
 
-These files can be regenerated by executing `src/train.py`.
+Then launch:
 
-## Proposed Deep Learning Model
+```bash
+python3 src/visual_demo.py
+```
 
-The proposed neural network is a feedforward multilayer perceptron implemented using PyTorch.
+Open **http://127.0.0.1:5000**. Enter machine type, air and process temperatures, rotational speed, torque and tool wear, then submit to see the three model outputs. Predictions use a fixed **0.5** threshold. For manually supplied inputs, the true label is not automatically known; displayed failure scores are not calibrated probabilities.
 
-### Architecture
-
-- Input layer: 8 features
-- Hidden layer 1: 64 neurons with ReLU
-- Hidden layer 2: 32 neurons with ReLU
-- Output layer: 1 neuron
-
-The network contains approximately 2,689 trainable parameters.
-
-### Planned Training Configuration
-
-- Optimizer: Adam
-- Loss function: BCEWithLogitsLoss
-- Task: Binary classification
-- Dataset splits: Same as logistic regression
-
-The MLP will be evaluated using the same metrics as the baseline.
-
-## Planned Experiments
-
-### Class Weighting
-
-Because the dataset is heavily imbalanced, we plan to investigate whether class weighting improves failure detection.
-
-We will compare:
-
-1. Training without class weighting
-2. Training with class weighting
-
-Other training settings will remain consistent for a controlled comparison.
-
-We will evaluate changes in:
-
-- Precision
-- Recall
-- F1 score
-- Average precision
+The server is intended for a **local classroom demonstration only**, not production deployment.
 
 ## Limitations
 
-The dataset is synthetic and may not represent real industrial operating conditions.
+The AI4I dataset is synthetic and highly imbalanced. Only 51 failures appear in each evaluation split. Generalization to real machines, real-time inference performance and calibration have not been established. Missed failures and false alarms have different operational consequences, so outputs should not autonomously trigger safety-critical actions.
 
-Machine failures account for only 3.39% of observations, which makes failure detection challenging.
+## Contributions
 
-The logistic regression baseline uses a linear decision boundary and may not capture complex relationships between operating measurements.
-
-## Reproducibility
-
-To reproduce the baseline results:
-
-1. Install the required dependencies.
-2. Download and place the dataset in `data/raw/`.
-3. Run `python3 src/train.py`.
-4. Run `python3 src/evaluate.py`.
-5. Compare the generated metrics with the validation results above.
-
-The project uses a fixed random seed and stratified dataset splitting.
-
-Preprocessing is fitted only on the training data to prevent leakage.
-
-Experiment parameters, metrics and logs are saved for reproducibility.
-
-The testing dataset is reserved for the final model evaluation.
-
-## Team Contributions
-
-- **Rayyan Aseef:** Dataset loading, exploratory data analysis, feature selection, splitting and preprocessing.
-- **Aditya Ravi:** Logistic regression model implementation, training pipeline, checkpoints, experiment logging and learning curves.
-- **Shayaan Kashif:** Model evaluation, classification metrics, confusion matrix and independent validation.
-
-Detailed contributions are documented in `CONTRIBUTIONS.md`.
-
-
-## Interactive web demonstration
-
-The Flask demo compares the saved logistic-regression baseline with both MLP variants, using identical sensor inputs, the saved training-fitted preprocessor and the fixed 0.50 decision threshold. The existing `src/evaluate.py` command-line evaluation remains unchanged.
-
-1. Install dependencies using `python3 -m pip install -r requirements.txt`.
-2. Obtain `data/raw/ai4i2020.csv` as described above and train the baseline and both MLP variants if you have not already done so (the resulting local `checkpoints/` files are Git-ignored).
-3. From the repository root, run `python3 src/visual_demo.py`.
-4. Open `http://127.0.0.1:5000` in your browser. Enter machine type, air/process temperature, rotational speed, torque and tool wear, then submit to compare all three classifications and failure scores.
-
-Required checkpoints: `checkpoints/logistic_regression.joblib`, `checkpoints/preprocessor.joblib`, `checkpoints/mlp_unweighted.pt`, and `checkpoints/mlp_weighted.pt`. Run baseline training with `python3 src/train_baseline.py` and MLP training with `python3 src/train_mlp.py` to regenerate them. No model retraining occurs during demo inference. The web server listens only on localhost and is not intended for production deployment. Outputs are not calibrated failure risks; manual sensor inputs have no known true label.
+Responsibilities for both milestones and the final project are documented in [CONTRIBUTIONS.md](CONTRIBUTIONS.md). All three members contributed to the reports.
 
 ## References
 
-[1] UCI Machine Learning Repository, "AI4I 2020 Predictive Maintenance Dataset," 2020.  
-DOI: https://doi.org/10.24432/C5HS5C
+[1] S. Matzka, "AI4I 2020 Predictive Maintenance Dataset," *UCI Machine Learning Repository*, 2020. doi: [10.24432/C5HS5C](https://doi.org/10.24432/C5HS5C).
+
+[2] S. Matzka, "Explainable artificial intelligence for predictive maintenance applications," in *2020 Third International Conference on Artificial Intelligence for Industries (AI4I)*, 2020, pp. 69–74. doi: [10.1109/AI4I49448.2020.00023](https://doi.org/10.1109/AI4I49448.2020.00023).
+
+[3] J. M. Johnson and T. M. Khoshgoftaar, "Survey on deep learning with class imbalance," *Journal of Big Data*, vol. 6, Art. no. 27, 2019. doi: [10.1186/s40537-019-0192-5](https://doi.org/10.1186/s40537-019-0192-5).
