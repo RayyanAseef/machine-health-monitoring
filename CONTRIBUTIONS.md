@@ -15,7 +15,8 @@
 | Evaluation Metrics and Classification Report | | | Done |
 | Confusion Matrix Generation | | | Done |
 | Independent Model Evaluation | | | Done |
+| Created MLP Models | Done | | |
 | Interactive Flask Demo | Done | | |
-| Final Test Results and Repository Update | Done | | |
+| Final Test Results | Done | | |
 | Milestone 2 Report | Done | Done | Done |
 | Milestone 3 Report | Done | Done | Done |
