@@ -1,7 +1,5 @@
 # Team Contributions
 
-## Milestone 2 — Technical Checkpoint
-
 | Task | Rayyan Aseef | Aditya Ravi | Shayaan Kashif |
 |---|:---:|:---:|:---:|
 | Dataset Loading | Done | | |
@@ -10,9 +8,14 @@
 | Encoding and Standardization | Done | | |
 | Logistic Regression Model | | Done | |
 | LR Training and Validation | | Done | |
-| Learning Curve Generation | | Done | |
-| Model Checkpointing and Experiment Logging | | Done | |
+| MLP Implementation and Training | Done | | |
+| Class-Weighting Experiment | Done | | |
+| Learning Curve Generation | Done | Done | |
+| Model Checkpointing and Experiment Logging | Done | Done | |
 | Evaluation Metrics and Classification Report | | | Done |
 | Confusion Matrix Generation | | | Done |
 | Independent Model Evaluation | | | Done |
+| Interactive Flask Demo | Done | | |
+| Final Test Results and Repository Update | Done | | |
 | Milestone 2 Report | Done | Done | Done |
+| Milestone 3 Report | Done | Done | Done |
